@@ -188,17 +188,20 @@ public final class ExtractedTextFormatter {
 	 * @return Returns the text striped from last lines.
 	 */
 	public static String deleteBottomTextLines(String pageText, int numberOfLines, String lineSeparator) {
-		if (!StringUtils.hasText(pageText)) {
+		if (!StringUtils.hasText(pageText) || numberOfLines <= 0 || lineSeparator.isEmpty()) {
 			return pageText;
 		}
 
-		int lineCount = 0;
+		// A final separator terminates the last line rather than starting another one.
 		int truncateIndex = pageText.length();
-		int nextTruncateIndex = truncateIndex;
-		while (lineCount < numberOfLines && nextTruncateIndex >= 0) {
-			nextTruncateIndex = pageText.lastIndexOf(lineSeparator, truncateIndex - 1);
-			truncateIndex = nextTruncateIndex < 0 ? truncateIndex : nextTruncateIndex;
-			lineCount++;
+		if (pageText.endsWith(lineSeparator)) {
+			truncateIndex -= lineSeparator.length();
+		}
+		for (int i = 0; i < numberOfLines; i++) {
+			truncateIndex = pageText.lastIndexOf(lineSeparator, truncateIndex - lineSeparator.length());
+			if (truncateIndex < 0) {
+				return "";
+			}
 		}
 		return pageText.substring(0, truncateIndex);
 	}

@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -20,6 +21,30 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  * @author Dimitar Proynov
  */
 class ExtractedTextFormatterTests {
+
+	@ParameterizedTest
+	@ValueSource(strings = { "\n", "\r\n" })
+	void removesFooterWithOrWithoutFinalLineSeparator(String separator) {
+		ExtractedTextFormatter formatter = ExtractedTextFormatter.builder()
+			.overrideLineSeparator(separator)
+			.withNumberOfBottomTextLinesToDelete(1)
+			.build();
+
+		String page = "Body" + separator + "Page 1";
+		assertThat(formatter.format(page + separator)).isEqualTo("Body");
+		assertThat(formatter.format(page)).isEqualTo("Body");
+		assertThat(formatter.format("Page 1" + separator)).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "\n", "\r\n" })
+	void countsOnlyOneFinalSeparatorAsALineTerminator(String separator) {
+		String page = "Body" + separator + "Footer" + separator + separator;
+		assertThat(ExtractedTextFormatter.deleteBottomTextLines(page, 0, separator)).isEqualTo(page);
+		assertThat(ExtractedTextFormatter.deleteBottomTextLines(page, 1, separator))
+			.isEqualTo("Body" + separator + "Footer");
+		assertThat(ExtractedTextFormatter.deleteBottomTextLines(page, 2, separator)).isEqualTo("Body");
+	}
 
 	static Stream<Arguments> blankLineCases() {
 		return Stream.of(Arguments.of("a\n\n\nb", "a\n\nb", "a\nb"), Arguments.of("a\n\nb", "a\n\nb", "a\nb"),
